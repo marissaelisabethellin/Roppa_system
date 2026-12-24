@@ -10,3 +10,6 @@ Thumbs.db
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
+
+.vscode/settings.json
+mysql-connector-j-26.10.0/

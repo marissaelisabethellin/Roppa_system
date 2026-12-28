@@ -20,6 +20,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -37,32 +39,33 @@ import roppa.db.ProdukDao;
 public class DashboardView {
 
     public record AntreanRow(
-        int idPesanan,
-        String nomorPesanan,
-        String waktuMasuk,
-        int jumlahJenisItem,
-        String rincianSingkat,
-        long totalHarga,
-        StatusPesanan status,
-        int idKasir,
-        Integer idBarista
-    ) {}
+            int idPesanan,
+            String nomorPesanan,
+            String waktuMasuk,
+            int jumlahJenisItem,
+            String rincianSingkat,
+            long totalHarga,
+            StatusPesanan status,
+            int idKasir,
+            Integer idBarista) {
+    }
 
     public record KeranjangItem(
-        ProdukDao.ProdukItem produk,
-        int jumlah,
-        String catatan
-    ) {
+            ProdukDao.ProdukItem produk,
+            int jumlah,
+            String catatan) {
         long subtotal() {
             return produk.harga() * jumlah;
         }
     }
 
-    private record SesiPengguna(int idPengguna, String nama, String username, Peran peran) {}
+    private record SesiPengguna(int idPengguna, String nama, String username, Peran peran) {
+    }
 
     private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
-    private DashboardView() {}
+    private DashboardView() {
+    }
 
     public static Scene buildScene(PenggunaDao.HasilLogin hasilLogin, Runnable onLogout, Scene fallbackScene) {
         SesiPengguna sesi = resolveSesi(hasilLogin);
@@ -110,17 +113,29 @@ public class DashboardView {
             throw new IllegalStateException("Sesi login tidak valid.");
         }
         String display = (hasilLogin.nama() != null && !hasilLogin.nama().isBlank())
-            ? hasilLogin.nama()
-            : hasilLogin.username();
+                ? hasilLogin.nama()
+                : hasilLogin.username();
         return new SesiPengguna(hasilLogin.idPengguna(), display, hasilLogin.username(), hasilLogin.peran());
     }
 
     private static VBox buildSidebar(SesiPengguna sesi, VBox pageHost, Runnable onLogout) {
+        Image logoImage = new Image(
+                DashboardView.class.getResourceAsStream("logo-roppa.png"));
+
+        ImageView logoView = new ImageView(logoImage);
+        logoView.setFitWidth(65);
+        logoView.setFitHeight(65);
+        logoView.setPreserveRatio(true);
+
         Label brand = new Label("ROPPA");
         brand.getStyleClass().add("sidebar-brand");
+
+        HBox brandHeader = new HBox(10, logoView, brand);
+        brandHeader.setAlignment(Pos.CENTER_LEFT);
+
         Label sub = new Label("Lombok 21 · Order & Queue");
         sub.getStyleClass().add("sidebar-sub");
-        VBox brandBox = new VBox(2, brand, sub);
+        VBox brandBox = new VBox(5, brandHeader, sub);
 
         VBox navList = new VBox(8);
         navList.setPadding(new Insets(20, 0, 0, 0));
@@ -132,24 +147,48 @@ public class DashboardView {
                 Button b2 = navBtn("Riwayat & Ringkasan Penjualan", false);
                 Button b3 = navBtn("Kelola Data Produk", false);
                 Button b4 = navBtn("Kelola Akun Pengguna", false);
-                b1.setOnAction(e -> { setActive(buttons, b1); showOwnerPantau(pageHost, sesi); });
-                b2.setOnAction(e -> { setActive(buttons, b2); showOwnerRiwayat(pageHost); });
-                b3.setOnAction(e -> { setActive(buttons, b3); showOwnerProduk(pageHost); });
-                b4.setOnAction(e -> { setActive(buttons, b4); showOwnerAkun(pageHost, sesi); });
+                b1.setOnAction(e -> {
+                    setActive(buttons, b1);
+                    showOwnerPantau(pageHost, sesi);
+                });
+                b2.setOnAction(e -> {
+                    setActive(buttons, b2);
+                    showOwnerRiwayat(pageHost);
+                });
+                b3.setOnAction(e -> {
+                    setActive(buttons, b3);
+                    showOwnerProduk(pageHost);
+                });
+                b4.setOnAction(e -> {
+                    setActive(buttons, b4);
+                    showOwnerAkun(pageHost, sesi);
+                });
                 buttons.addAll(List.of(b1, b2, b3, b4));
             }
             case KASIR -> {
                 Button b1 = navBtn("Input Pesanan", true);
                 Button b2 = navBtn("Pantau Status Pesanan", false);
-                b1.setOnAction(e -> { setActive(buttons, b1); showKasirInput(pageHost, sesi); });
-                b2.setOnAction(e -> { setActive(buttons, b2); showKasirPantau(pageHost, sesi); });
+                b1.setOnAction(e -> {
+                    setActive(buttons, b1);
+                    showKasirInput(pageHost, sesi);
+                });
+                b2.setOnAction(e -> {
+                    setActive(buttons, b2);
+                    showKasirPantau(pageHost, sesi);
+                });
                 buttons.addAll(List.of(b1, b2));
             }
             case BARISTA -> {
                 Button b1 = navBtn("Antrean Produksi", true);
                 Button b2 = navBtn("Riwayat Perubahan Status", false);
-                b1.setOnAction(e -> { setActive(buttons, b1); showBaristaAntrean(pageHost, sesi); });
-                b2.setOnAction(e -> { setActive(buttons, b2); showBaristaRiwayat(pageHost); });
+                b1.setOnAction(e -> {
+                    setActive(buttons, b1);
+                    showBaristaAntrean(pageHost, sesi);
+                });
+                b2.setOnAction(e -> {
+                    setActive(buttons, b2);
+                    showBaristaRiwayat(pageHost);
+                });
                 buttons.addAll(List.of(b1, b2));
             }
         }
@@ -165,7 +204,8 @@ public class DashboardView {
         logout.getStyleClass().add("sidebar-logout");
         logout.setMaxWidth(Double.MAX_VALUE);
         logout.setOnAction(e -> {
-            if (onLogout != null) onLogout.run();
+            if (onLogout != null)
+                onLogout.run();
         });
 
         logout.setMinHeight(40);
@@ -190,13 +230,15 @@ public class DashboardView {
     private static Button navBtn(String text, boolean active) {
         Button b = new Button(text);
         b.getStyleClass().add("nav-btn");
-        if (active) b.getStyleClass().add("nav-btn-active");
+        if (active)
+            b.getStyleClass().add("nav-btn-active");
         b.setMaxWidth(Double.MAX_VALUE);
         return b;
     }
 
     private static void setActive(List<Button> buttons, Button active) {
-        for (Button b : buttons) b.getStyleClass().remove("nav-btn-active");
+        for (Button b : buttons)
+            b.getStyleClass().remove("nav-btn-active");
         active.getStyleClass().add("nav-btn-active");
     }
 
@@ -242,7 +284,8 @@ public class DashboardView {
 
         ObservableList<LaporanDao.RiwayatPenjualanRow> rows = FXCollections.observableArrayList();
         TableView<LaporanDao.RiwayatPenjualanRow> tbl = new TableView<>(rows);
-        tbl.setPlaceholder(emptyBox("⏳", "Belum ada pesanan berjalan", "Pesanan baru dari kasir akan muncul otomatis di sini."));
+        tbl.setPlaceholder(
+                emptyBox("⏳", "Belum ada pesanan berjalan", "Pesanan baru dari kasir akan muncul otomatis di sini."));
         tbl.setPrefHeight(360);
 
         TableColumn<LaporanDao.RiwayatPenjualanRow, String> cNo = col("No. Pesanan", r -> r.nomorPesanan());
@@ -256,8 +299,9 @@ public class DashboardView {
         Runnable reload = () -> {
             List<LaporanDao.RiwayatPenjualanRow> semua = RoppaDbBridge.muatRiwayatPenjualan(null, null, null, true);
             List<LaporanDao.RiwayatPenjualanRow> aktif = semua.stream()
-                .filter(r -> "BARU".equals(r.statusPesanan()) || "DIPROSES".equals(r.statusPesanan()) || "SELESAI".equals(r.statusPesanan()))
-                .toList();
+                    .filter(r -> "BARU".equals(r.statusPesanan()) || "DIPROSES".equals(r.statusPesanan())
+                            || "SELESAI".equals(r.statusPesanan()))
+                    .toList();
             rows.setAll(aktif);
         };
         btnMuat.setOnAction(e -> reload.run());
@@ -280,8 +324,7 @@ public class DashboardView {
         dpSelesai.setPromptText("Selesai");
 
         ComboBox<String> cmbStatus = new ComboBox<>(
-            FXCollections.observableArrayList("SEMUA", "BARU", "DIPROSES", "SELESAI", "DISERAHKAN", "DIBATALKAN")
-        );
+                FXCollections.observableArrayList("SEMUA", "BARU", "DIPROSES", "SELESAI", "DISERAHKAN", "DIBATALKAN"));
         cmbStatus.setValue("SEMUA");
 
         Button btnTampil = new Button("Tampilkan Riwayat & Ringkasan");
@@ -322,7 +365,8 @@ public class DashboardView {
         Runnable reload = () -> {
             LocalDate mulai = dpMulai.getValue();
             LocalDate selesai = dpSelesai.getValue();
-            StatusPesanan st = "SEMUA".equals(cmbStatus.getValue()) ? null : StatusPesanan.valueOf(cmbStatus.getValue());
+            StatusPesanan st = "SEMUA".equals(cmbStatus.getValue()) ? null
+                    : StatusPesanan.valueOf(cmbStatus.getValue());
 
             List<LaporanDao.RiwayatPenjualanRow> riwayat = RoppaDbBridge.muatRiwayatPenjualan(mulai, selesai, st, true);
             rows.setAll(riwayat);
@@ -370,8 +414,7 @@ public class DashboardView {
         txtNama.setPromptText("Nama produk");
         txtNama.setPrefWidth(260);
         ComboBox<KategoriProduk> cmbKat = new ComboBox<>(
-            FXCollections.observableArrayList(KategoriProduk.MINUMAN, KategoriProduk.KUE)
-        );
+                FXCollections.observableArrayList(KategoriProduk.MINUMAN, KategoriProduk.KUE));
         cmbKat.setValue(KategoriProduk.MINUMAN);
         cmbKat.setPrefWidth(150);
         TextField txtHarga = new TextField();
@@ -408,7 +451,8 @@ public class DashboardView {
             }
             String digitsOnly = rawHarga.replaceAll("(?i)^rp\\s*", "").replaceAll("[.\\s_]", "");
             if (!digitsOnly.matches("\\d+")) {
-                RoppaDbBridge.alertPeringatan("Input Tidak Valid", "Harga harus berupa angka (contoh: 18000 atau 18.000).");
+                RoppaDbBridge.alertPeringatan("Input Tidak Valid",
+                        "Harga harus berupa angka (contoh: 18000 atau 18.000).");
                 return;
             }
             long h = Long.parseLong(digitsOnly);
@@ -425,7 +469,8 @@ public class DashboardView {
 
         btnUbah.setOnAction(e -> {
             ProdukDao.ProdukItem sel = tbl.getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null)
+                return;
             try {
                 long h = Long.parseLong(txtHarga.getText().trim());
                 if (RoppaDbBridge.ubahProduk(sel.idProduk(), txtNama.getText(), cmbKat.getValue(), h, sel.aktif())) {
@@ -510,10 +555,10 @@ public class DashboardView {
         noCard.getStyleClass().add("surface-card");
 
         ObservableList<ProdukDao.ProdukItem> katalog = FXCollections.observableArrayList(
-            RoppaDbBridge.muatProdukAktif(true)
-        );
+                RoppaDbBridge.muatProdukAktif(true));
         ComboBox<ProdukDao.ProdukItem> cmbProduk = new ComboBox<>(katalog);
-        if (!katalog.isEmpty()) cmbProduk.getSelectionModel().selectFirst();
+        if (!katalog.isEmpty())
+            cmbProduk.getSelectionModel().selectFirst();
 
         TextField txtJumlah = new TextField("1");
         txtJumlah.setPrefWidth(80);
@@ -558,7 +603,8 @@ public class DashboardView {
 
         btnTambah.setOnAction(e -> {
             ProdukDao.ProdukItem p = cmbProduk.getValue();
-            if (p == null) return;
+            if (p == null)
+                return;
             try {
                 int jml = Integer.parseInt(txtJumlah.getText().trim());
                 if (jml <= 0) {
@@ -577,14 +623,17 @@ public class DashboardView {
         btnUbahJml.getStyleClass().add("btn-soft");
         btnUbahJml.setOnAction(e -> {
             KeranjangItem sel = tbl.getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null)
+                return;
             try {
                 int jml = Integer.parseInt(txtJumlah.getText().trim());
-                if (jml <= 0) return;
+                if (jml <= 0)
+                    return;
                 int idx = keranjang.indexOf(sel);
                 keranjang.set(idx, new KeranjangItem(sel.produk(), jml, sel.catatan()));
                 refreshTotal.run();
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         });
 
         Button btnHapus = new Button("🗑 Hapus Item");
@@ -605,10 +654,10 @@ public class DashboardView {
                 return;
             }
             List<PesananDao.ItemPesananBaru> items = keranjang.stream()
-                .map(k -> new PesananDao.ItemPesananBaru(
-                    k.produk().idProduk(), k.produk().namaProduk(), k.jumlah(), k.produk().harga(), k.catatan()
-                ))
-                .toList();
+                    .map(k -> new PesananDao.ItemPesananBaru(
+                            k.produk().idProduk(), k.produk().namaProduk(), k.jumlah(), k.produk().harga(),
+                            k.catatan()))
+                    .toList();
             int idBaru = RoppaDbBridge.simpanPesananBaru(txtNomor.getText(), sesi.idPengguna(), items);
             if (idBaru > 0) {
                 keranjang.clear();
@@ -656,18 +705,22 @@ public class DashboardView {
 
         btnBatal.setOnAction(e -> {
             LaporanDao.RiwayatPenjualanRow sel = tbl.getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null)
+                return;
             StatusPesanan lama = StatusPesanan.dariNamaAman(sel.statusPesanan(), StatusPesanan.BARU);
-            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.DIBATALKAN, "Dibatalkan oleh Kasir", sesi.idPengguna(), false)) {
+            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.DIBATALKAN, "Dibatalkan oleh Kasir",
+                    sesi.idPengguna(), false)) {
                 reload.run();
             }
         });
 
         btnSerahkan.setOnAction(e -> {
             LaporanDao.RiwayatPenjualanRow sel = tbl.getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null)
+                return;
             StatusPesanan lama = StatusPesanan.dariNamaAman(sel.statusPesanan(), StatusPesanan.BARU);
-            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.DISERAHKAN, "Diserahkan kepada pelanggan", sesi.idPengguna(), false)) {
+            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.DISERAHKAN,
+                    "Diserahkan kepada pelanggan", sesi.idPengguna(), false)) {
                 reload.run();
             }
         });
@@ -699,7 +752,8 @@ public class DashboardView {
 
         ObservableList<PesananDao.PesananRow> rows = FXCollections.observableArrayList();
         TableView<PesananDao.PesananRow> tbl = new TableView<>(rows);
-        tbl.setPlaceholder(emptyBox("☕", "Antrean produksi kosong", "Pesanan yang dikirim kasir akan tampil di daftar antrean."));
+        tbl.setPlaceholder(
+                emptyBox("☕", "Antrean produksi kosong", "Pesanan yang dikirim kasir akan tampil di daftar antrean."));
         tbl.setPrefHeight(230);
 
         TableColumn<PesananDao.PesananRow, String> cId = col("ID", p -> String.valueOf(p.idPesanan()));
@@ -714,13 +768,15 @@ public class DashboardView {
 
         ObservableList<PesananDao.DetailPesananRow> detailRows = FXCollections.observableArrayList();
         TableView<PesananDao.DetailPesananRow> tblDetail = new TableView<>(detailRows);
-        tblDetail.setPlaceholder(new Label("Pilih pesanan dari antrean di atas untuk melihat rincian produk dan catatan."));
+        tblDetail.setPlaceholder(
+                new Label("Pilih pesanan dari antrean di atas untuk melihat rincian produk dan catatan."));
         tblDetail.setPrefHeight(170);
 
         TableColumn<PesananDao.DetailPesananRow, String> dProd = col("Nama Produk", d -> d.namaProduk());
         TableColumn<PesananDao.DetailPesananRow, String> dKat = col("Kategori", d -> d.kategori());
         TableColumn<PesananDao.DetailPesananRow, String> dJml = col("Jumlah", d -> String.valueOf(d.jumlah()));
-        TableColumn<PesananDao.DetailPesananRow, String> dCat = col("Catatan", d -> d.catatan().isBlank() ? "-" : d.catatan());
+        TableColumn<PesananDao.DetailPesananRow, String> dCat = col("Catatan",
+                d -> d.catatan().isBlank() ? "-" : d.catatan());
         tblDetail.getColumns().setAll(List.of(dProd, dKat, dJml, dCat));
         tblDetail.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
@@ -729,8 +785,8 @@ public class DashboardView {
 
         Runnable reload = () -> {
             List<PesananDao.PesananRow> aktif = RoppaDbBridge.muatDaftarPesanan(true).stream()
-                .filter(p -> "BARU".equals(p.statusPesanan()) || "DIPROSES".equals(p.statusPesanan()))
-                .toList();
+                    .filter(p -> "BARU".equals(p.statusPesanan()) || "DIPROSES".equals(p.statusPesanan()))
+                    .toList();
             rows.setAll(aktif);
         };
 
@@ -743,23 +799,28 @@ public class DashboardView {
 
         btnRincian.setOnAction(e -> loadDetail.run());
         tbl.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
-            if (n != null) detailRows.setAll(RoppaDbBridge.muatDetailPesanan(n.idPesanan(), false));
+            if (n != null)
+                detailRows.setAll(RoppaDbBridge.muatDetailPesanan(n.idPesanan(), false));
         });
 
         btnProses.setOnAction(e -> {
             PesananDao.PesananRow sel = tbl.getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null)
+                return;
             StatusPesanan lama = StatusPesanan.dariNamaAman(sel.statusPesanan(), StatusPesanan.BARU);
-            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.DIPROSES, "Diproses oleh Barista", sesi.idPengguna(), true)) {
+            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.DIPROSES, "Diproses oleh Barista",
+                    sesi.idPengguna(), true)) {
                 reload.run();
             }
         });
 
         btnSelesai.setOnAction(e -> {
             PesananDao.PesananRow sel = tbl.getSelectionModel().getSelectedItem();
-            if (sel == null) return;
+            if (sel == null)
+                return;
             StatusPesanan lama = StatusPesanan.dariNamaAman(sel.statusPesanan(), StatusPesanan.BARU);
-            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.SELESAI, "Selesai dibuat oleh Barista", sesi.idPengguna(), true)) {
+            if (RoppaDbBridge.perbaruiStatus(sel.idPesanan(), lama, StatusPesanan.SELESAI,
+                    "Selesai dibuat oleh Barista", sesi.idPengguna(), true)) {
                 reload.run();
             }
         });

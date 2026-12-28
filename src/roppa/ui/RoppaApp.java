@@ -10,6 +10,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -36,8 +38,13 @@ public class RoppaApp extends Application {
     }
 
     private Scene buildLoginScene() {
-        Label logoBadge = new Label("ROPPA");
-        logoBadge.getStyleClass().add("logo-badge");
+        Image logoImage = new Image(
+                RoppaApp.class.getResourceAsStream("logo-roppa.png"));
+
+        ImageView logoView = new ImageView(logoImage);
+        logoView.setFitWidth(110);
+        logoView.setFitHeight(110);
+        logoView.setPreserveRatio(true);
 
         Label title = new Label("Masuk ke ROPPA");
         title.getStyleClass().add("card-title");
@@ -45,7 +52,7 @@ public class RoppaApp extends Application {
         Label subtitle = new Label("Sistem Pengelolaan Pesanan · Lombok 21");
         subtitle.getStyleClass().add("card-sub");
 
-        VBox header = new VBox(4, logoBadge, title, subtitle);
+        VBox header = new VBox(10, logoView, title, subtitle);
         header.setAlignment(Pos.CENTER);
 
         Label lblUser = new Label("Username");
